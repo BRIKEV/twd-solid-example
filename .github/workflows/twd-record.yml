@@ -43,21 +43,16 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Same services as ci.yml, same order: json-server first, then Vite.
+      # json-server first: /todos fetches on load from http://localhost:3001/api.
+      # twd-cli starts Vite from webServer in twd.config.json.
       - name: Start mock API
         run: |
           nohup npm run serve > json-server.log 2>&1 &
           npx wait-on http://localhost:3001/api/todos
 
-      # The action assumes the app is already served at the url in twd.config.json.
-      - name: Start dev server
-        run: |
-          nohup npm run dev > vite.log 2>&1 &
-          npx wait-on http://localhost:3000
-
       - name: Record the tests this branch added
         id: rec
-        uses: BRIKEV/twd-cli/.github/actions/record@7c8787dbdb389a1e0057717db5ca2fd17851736c # v1.15.0
+        uses: BRIKEV/twd-cli/.github/actions/record@a4adb2eda3c7c6a0fac10845e52c4dc391f35d29 # v1.17.0
         with:
           changed-since: ${{ github.event.pull_request.base.sha }}
           artifact-name: twd-recording-pr-${{ github.event.pull_request.number }}

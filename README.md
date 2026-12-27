@@ -67,11 +67,14 @@ This command runs both the development server and the mock API server in paralle
 
 ### Run Tests with TWD
 
+Start the mock API, then run the CLI. `twd-cli` starts the Vite app from `webServer` in `twd.config.json`:
+
 ```sh
-npm run dev
+npm run serve
+npx twd-cli run
 ```
 
-TWD is automatically initialized in development mode and will be available in the browser.
+TWD is also initialized in development mode and available in the browser when you run `npm run serve:dev`.
 
 ### Compile and Minify for Production
 
