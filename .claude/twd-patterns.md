@@ -8,7 +8,7 @@
 - **App URL**: `http://localhost:3000`
 - **Dev command**: `npm run serve:dev`
 - **Default branch**: `main`
-- **Entry point**: `src/index.tsx` (no TWD code — the `twd()` and `twdRemote()` Vite plugins handle it)
+- **Entry point**: `src/index.tsx` (no TWD code — the `twd()` Vite plugin handles it)
 - **Public folder**: `public/`
 - **Closing run**: full suite
 
