@@ -1,98 +1,217 @@
-# twd-solid-example
+# TWD + SolidJS: a mini tutorial
 
-A showcase SolidJS + Vite application demonstrating end-to-end testing with [TWD (Test Web Dev)](https://brikev.github.io/twd/). This project includes a complete todo list application with comprehensive test coverage using TWD.
+A small todo app built with [SolidJS](https://www.solidjs.com/) and tested with [TWD (Test While Developing)](https://twd.dev/). Use it to see what TWD gives you, one step at a time.
 
-## About TWD
+![TWD sidebar next to a SolidJS todo app: a test types a title, a description and a date, the new todo appears in the list, and then all the tests turn green](docs/twd-sidebar.gif)
 
-[Test Web Dev (TWD)](https://brikev.github.io/twd/) is a powerful testing framework for web applications. It provides seamless mocking, DOM interactions, and visual regression testing capabilities. This project showcases how easily TWD integrates with SolidJS applications.
+Those are real tests, clicking through the real app in the browser. No backend is running: TWD mocks every request.
 
-## Features
+| Step | What you get |
+|---|---|
+| [1. Watch tests in the browser](#1-watch-tests-in-the-browser) | A sidebar next to your app that runs tests while you code |
+| [2. Read a test](#2-read-a-test) | Mock the API, use the page, check the result |
+| [3. Run them headlessly](#3-run-them-headlessly) | The same tests in the terminal, ready for CI |
+| [4. Contract testing](#4-contract-testing) | Mocks that cannot drift from your OpenAPI spec |
+| [5. Code coverage](#5-code-coverage) | Which lines your tests never reach |
+| [6. Video of a test](#6-video-of-a-test) | A clip for whoever reviews your pull request |
+| [7. All of it in CI](#7-all-of-it-in-ci) | Two short GitHub Actions workflows |
 
-- **SolidJS + TypeScript**: Reactive, performant UI with full type safety
-- **Tailwind CSS**: Utility-first styling for responsive design
-- **Todo Application**: Full-featured todo list with create, read, and delete operations
-- **TWD Testing**: End-to-end tests demonstrating TWD capabilities with SolidJS
-- **Mock API Server**: JSON Server for local API mocking
-- **SolidJS Router**: Client-side routing with multiple pages
+## Start
 
-## Recommended IDE Setup
+```sh
+npm install
+npm run dev
+```
 
-[VS Code](https://code.visualstudio.com/) + [Solid Language Support](https://marketplace.visualstudio.com/items?itemName=solid-js.solid-devtools-language-support)
+Open <http://localhost:3000>. The TWD sidebar is on the left.
 
-## Recommended Browser Setup
+You don't need an API to run the tests. To use the app by hand, run `npm run serve:dev` instead: it also starts a JSON Server on port 3001.
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Solid Devtools](https://chromewebstore.google.com/detail/solid-devtools/kmcfjchnmmaeeagadbhoofajiopoceel)
-- Firefox:
-  - [Solid Devtools](https://addons.mozilla.org/en-US/firefox/addon/solid-devtools/)
+## 1. Watch tests in the browser
 
-Learn more on the [Solid Website](https://solidjs.com) and come chat with us on our [Discord](https://discord.com/invite/solidjs)
+In the sidebar:
 
-## Project Structure
+- Press **Run All**, or the play button next to one test.
+- Set **Speed** to 300 or 600 ms to follow each step.
+- Click through the log of a test to see every query, event and assertion.
+
+Now edit [`src/twd-tests/todoList.twd.test.ts`](src/twd-tests/todoList.twd.test.ts) and save. The page reloads with your change, ready to run again.
+
+All it takes is one plugin in [`vite.config.ts`](vite.config.ts), and it only runs in the dev server:
+
+```ts
+twd({
+  testFilePattern: '/**/*.twd.test.ts',
+  search: true, // filter box
+  pace: true, // speed selector
+}),
+```
+
+The plugin also serves the service worker that mocks the API, so there is no file to copy into `public/` and nothing to add to `src/index.tsx`.
+
+## 2. Read a test
+
+Most tests have three parts: mock, act and check. This is a shorter version of one in `todoList.twd.test.ts`:
+
+```ts
+it("should delete a todo", async () => {
+  // 1. Mock the API, always before the visit
+  await twd.mockRequest("getTodoList", {
+    method: "GET",
+    url: "/api/todos",
+    response: todoListMock,
+    status: 200,
+  });
+  await twd.mockRequest("deleteTodo", {
+    method: "DELETE",
+    url: "/api/todos/1",
+    response: null,
+    status: 204,
+  });
+
+  // 2. Use the page as a person would
+  await twd.visit("/todos");
+  const deleteButton = await screenDom.findByRole("button", { name: "Delete Learn TWD" });
+  await userEvent.click(deleteButton);
+
+  // 3. Check what happened
+  await twd.waitForRequest("deleteTodo");
+});
+```
+
+The queries come from [Testing Library](https://testing-library.com/docs/queries/about/), so they find elements by role, label or text.
+
+### What is particular about Solid
+
+- **Elements stay the same when state changes.** A Solid component runs once, and then only the text or attribute that uses a signal is updated. In [`helloWorld.twd.test.ts`](src/twd-tests/helloWorld.twd.test.ts), the button found as "Count is 0" is still the same element when it says "Count is 2".
+- **Except in a list that is loaded again.** `<For>` keeps a row while its item is the same object. After a delete, the page replaces the list with new objects from the API, so every row is a new element, even for the todos that did not change. Query again with `findBy*` instead of reusing an element from before.
+- **`twd.visit` starts the page fresh.** [`@solidjs/router`](https://docs.solidjs.com/solid-router) reacts to it as to any navigation, and a visit to the path you are already on mounts the page again. The browser does not reload, so a signal or store created outside a component would keep its value: reset it in `beforeEach`. This app has none.
+
+More: [writing tests](https://twd.dev/writing-tests) and [API mocking](https://twd.dev/api-mocking).
+
+## 3. Run them headlessly
+
+```sh
+npm run test:ci
+```
+
+[`twd-cli`](https://twd.dev/ci-execution) starts the dev server, runs the tests in headless Chrome and stops the server. It writes a report to `.twd/report/index.html`.
+
+Some useful options:
+
+```sh
+# Only the tests whose name matches
+npx twd-cli run --test "create a todo"
+
+# Look for flaky tests: slow down the CPU and repeat
+npx twd-cli run --cpu-throttle 6 --repeat 5
+```
+
+Lint the tests in seconds, without a browser:
+
+```sh
+npm run lint:twd
+```
+
+## 4. Contract testing
+
+A mock can be wrong and the test still passes. To avoid that, `twd-cli` checks every mock against [`contracts/todos-3.0.json`](contracts/todos-3.0.json), the OpenAPI spec of the API.
+
+Try it. In [`src/twd-tests/mocks/todoList.json`](src/twd-tests/mocks/todoList.json), add a field to the first todo that the API does not have:
+
+```diff
+  "id": "1",
++ "rocket": true,
+  "title": "Learn TWD",
+```
+
+Run `npm run test:ci` again. The tests still pass, but the run now fails, with an error like this for each test that uses the mock:
 
 ```
+MOCK ✗ GET /todos (200) — mock "getTodoList" — in "Todo List Page > should display the todo list"
+  → response[0].rocket: unexpected property "rocket"
+```
+
+The setup is in [`twd.config.json`](twd.config.json):
+
+```json
+"contracts": [
+  {
+    "source": "./contracts/todos-3.0.json",
+    "baseUrl": "/api",
+    "mode": "error",
+    "strict": true
+  }
+]
+```
+
+You will also see warnings (⚠) for responses the spec does not describe, such as a 500 or a 204 with no content. They don't fail the run.
+
+More: [contract testing](https://twd.dev/contract-testing).
+
+## 5. Code coverage
+
+`npm run test:ci` also collects coverage. Print it, or open it as a page:
+
+```sh
+npm run collect:coverage:text
+npm run collect:coverage:html   # then open coverage/index.html
+```
+
+If `npm run dev` is still running, stop it first. `twd-cli` would use that server, which has no coverage turned on.
+
+Look at the uncovered lines rather than the total. In `Todos.tsx` they show that nothing tests a create that fails: a good first test to write yourself.
+
+More: [coverage](https://twd.dev/coverage).
+
+## 6. Video of a test
+
+```sh
+npx twd-cli run --record --test "create a todo"
+```
+
+This needs [ffmpeg](https://ffmpeg.org/) 8 or later. You get one clip per test in `.twd/report/recordings/`, without the sidebar.
+
+In a pull request, add the `record` label. The recording workflow then records the tests the branch added and comments a link to the videos.
+
+The size and speed of the clips are under `record` in `twd.config.json`.
+
+More: [recording](https://twd.dev/recording).
+
+## 7. All of it in CI
+
+| Workflow | When it runs | What it does |
+|---|---|---|
+| [`ci.yml`](.github/workflows/ci.yml) | Pushes and pull requests to `main` | Lints and runs the tests, comments the contract report on the pull request and prints the coverage |
+| [`twd-record.yml`](.github/workflows/twd-record.yml) | A pull request gets the `record` label | Records the tests the branch added and comments a link to the videos |
+
+## Project structure
+
+```
+contracts/               # OpenAPI spec the mocks are checked against
+data/                    # JSON Server data, only to use the app by hand
 src/
-├── pages/           # Page components (HelloWorld, Todos, NotFound)
-├── api/            # API client functions
-└── twd-tests/      # TWD end-to-end tests
-    ├── helloWorld.twd.test.ts
-    └── todoList.twd.test.ts
-    └── mocks/
-        └── todoList.json
+├── api/                 # API client
+├── components/          # Header and navigation
+├── pages/               # Home, Todos and Not Found pages
+├── App.tsx              # Routes
+├── index.css            # Tailwind CSS theme and styles
+└── twd-tests/           # TWD tests and their mocks
+twd.config.json          # twd-cli: dev server, contracts, coverage and recording
 ```
 
-## Testing with TWD
+## Other commands
 
-This project includes TWD tests for:
-- **Hello World Page**: Counter button functionality and page rendering
-- **Todo List**: CRUD operations (Create, Read, Delete) with mock API requests
+| Command | What it does |
+|---|---|
+| `npm run build` | Type-checks and builds for production, without TWD or its service worker |
+| `npm run preview` | Serves the production build |
+| `npm run type-check` | Type-checks the project |
+| `npm run serve` | Starts only the JSON Server |
 
-Run tests by executing TWD in your testing environment. Refer to the [TWD documentation](https://brikev.github.io/twd/) for detailed testing instructions.
+## Learn more
 
-## Project Setup
-
-```sh
-npm install # or pnpm install or yarn install
-```
-
-Those template dependencies are maintained via [pnpm](https://pnpm.io) via `pnpm up -Lri`. This is the reason you see a `pnpm-lock.yaml`. That being said, any package manager will work.
-
-### Compile and Hot-Reload for Development
-
-```sh
-npm run serve:dev
-```
-
-This command runs both the development server and the mock API server in parallel. The app will be available at `http://localhost:5173` and the API at `http://localhost:3001`.
-
-### Run Tests with TWD
-
-Start the mock API, then run the CLI. `twd-cli` starts the Vite app from `webServer` in `twd.config.json`:
-
-```sh
-npm run serve
-npx twd-cli run
-```
-
-TWD is also initialized in development mode and available in the browser when you run `npm run serve:dev`.
-
-### Compile and Minify for Production
-
-```sh
-npm run build
-```
-
-Builds the app for production to the `dist` folder. It correctly bundles Solid in production mode and optimizes the build for the best performance. The build is minified and the filenames include the hashes.
-
-## Available Scripts
-
-- **`npm run dev`** or **`npm start`**: Run the Vite dev server only at http://localhost:5173
-- **`npm run build`**: Build for production
-- **`npm run serve`**: Run the mock API server only at http://localhost:3001
-- **`npm run serve:dev`**: Run both dev server and API server in parallel
-
-## Deployment
-
-You can deploy the `dist` folder to any static host provider (netlify, surge, now, etc.)
-
-## This project was created with the [Solid CLI](https://github.com/solidjs-community/solid-cli)
+- [TWD documentation](https://twd.dev/)
+- [SolidJS documentation](https://docs.solidjs.com/)
+- [Solid Devtools](https://github.com/thetarnav/solid-devtools), already set up in this project
+- The same idea in other frameworks: [VanJS](https://github.com/BRIKEV/twd-vanjs-example), [Gea](https://github.com/BRIKEV/twd-gea-example), [Hybrids](https://github.com/BRIKEV/twd-hybrids-example) and [Vue](https://github.com/BRIKEV/twd-vue-example)
