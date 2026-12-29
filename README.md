@@ -2,7 +2,7 @@
 
 A small todo app built with [SolidJS](https://www.solidjs.com/) and tested with [TWD (Test While Developing)](https://twd.dev/). Use it to see what TWD gives you, one step at a time.
 
-![TWD sidebar next to a SolidJS todo app: a test types a title, a description and a date, the new todo appears in the list, and then all the tests turn green](docs/twd-sidebar.gif)
+![TWD sidebar next to a SolidJS table of todos: a test selects two rows and marks them as done, and then all the tests turn green](docs/twd-sidebar.gif)
 
 Those are real tests, clicking through the real app in the browser. No backend is running: TWD mocks every request.
 
@@ -35,7 +35,7 @@ In the sidebar:
 - Set **Speed** to 300 or 600 ms to follow each step.
 - Click through the log of a test to see every query, event and assertion.
 
-Now edit [`src/twd-tests/todoList.twd.test.ts`](src/twd-tests/todoList.twd.test.ts) and save. The page reloads with your change, ready to run again.
+Now edit [`src/twd-tests/manageTodos.twd.test.ts`](src/twd-tests/manageTodos.twd.test.ts) and save. The page reloads with your change, ready to run again.
 
 All it takes is one plugin in [`vite.config.ts`](vite.config.ts), and it only runs in the dev server:
 
@@ -85,6 +85,7 @@ The queries come from [Testing Library](https://testing-library.com/docs/queries
 
 - **Elements stay the same when state changes.** A Solid component runs once, and then only the text or attribute that uses a signal is updated. In [`helloWorld.twd.test.ts`](src/twd-tests/helloWorld.twd.test.ts), the button found as "Count is 0" is still the same element when it says "Count is 2".
 - **Except in a list that is loaded again.** `<For>` keeps a row while its item is the same object. After a delete, the page replaces the list with new objects from the API, so every row is a new element, even for the todos that did not change. Query again with `findBy*` instead of reusing an element from before.
+- **A store keeps the rows.** The Manage page has its todos in a store and changes only the todo that was updated, so the other rows, and the updated one, stay in the page. A test can check it: the row found before the click is still there after it.
 - **`twd.visit` starts the page fresh.** [`@solidjs/router`](https://docs.solidjs.com/solid-router) reacts to it as to any navigation, and a visit to the path you are already on mounts the page again. The browser does not reload, so a signal or store created outside a component would keep its value: reset it in `beforeEach`. This app has none.
 
 More: [writing tests](https://twd.dev/writing-tests) and [API mocking](https://twd.dev/api-mocking).
@@ -101,7 +102,7 @@ Some useful options:
 
 ```sh
 # Only the tests whose name matches
-npx twd-cli run --test "create a todo"
+npx twd-cli run --test "mark the selected"
 
 # Look for flaky tests: slow down the CPU and repeat
 npx twd-cli run --cpu-throttle 6 --repeat 5
@@ -167,10 +168,12 @@ More: [coverage](https://twd.dev/coverage).
 ## 6. Video of a test
 
 ```sh
-npx twd-cli run --record --test "create a todo"
+npx twd-cli run --record --test "mark the selected"
 ```
 
-This needs [ffmpeg](https://ffmpeg.org/) 8 or later. You get one clip per test in `.twd/report/recordings/`, without the sidebar.
+This needs [ffmpeg](https://ffmpeg.org/) 8 or later. You get one clip per test in `.twd/report/recordings/`, without the sidebar:
+
+![Recording of a TWD test in the SolidJS app: two todos are selected and completed, one update fails, and the todo that failed stays selected under an error message](docs/bulk-update-fails.gif)
 
 In a pull request, add the `record` label. The recording workflow then records the tests the branch added and comments a link to the videos.
 
@@ -192,8 +195,8 @@ contracts/               # OpenAPI spec the mocks are checked against
 data/                    # JSON Server data, only to use the app by hand
 src/
 ├── api/                 # API client
-├── components/          # Header and navigation
-├── pages/               # Home, Todos and Not Found pages
+├── components/          # Header, table rows and the bulk actions bar
+├── pages/               # Home, Todos, Manage and Not Found pages
 ├── App.tsx              # Routes
 ├── index.css            # Tailwind CSS theme and styles
 └── twd-tests/           # TWD tests and their mocks
