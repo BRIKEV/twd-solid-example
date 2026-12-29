@@ -1,26 +1,23 @@
-import { Component, createSignal, onMount, For } from 'solid-js';
+import { Component, createSignal, For, onMount, Show } from 'solid-js';
 import { fetchTodos, createTodo, deleteTodo, type Todo } from '../api/todos';
+
+const emptyTodo = { title: '', description: '', date: '' };
 
 const Todos: Component = () => {
   const [todos, setTodos] = createSignal<Todo[]>([]);
-  const [isLoading, setIsLoading] = createSignal(false);
-  const [newTodo, setNewTodo] = createSignal({
-    title: '',
-    description: '',
-    date: '',
-  });
+  const [isLoading, setIsLoading] = createSignal(true);
+  const [error, setError] = createSignal('');
+  const [newTodo, setNewTodo] = createSignal(emptyTodo);
 
-  onMount(async () => {
-    await loadTodos();
-  });
+  onMount(() => loadTodos());
 
   const loadTodos = async () => {
     setIsLoading(true);
     try {
-      const data = await fetchTodos();
-      setTodos(data);
-    } catch (error) {
-      console.error('Failed to load todos:', error);
+      setTodos(await fetchTodos());
+      setError('');
+    } catch {
+      setError('Could not load the todos.');
     } finally {
       setIsLoading(false);
     }
@@ -28,137 +25,125 @@ const Todos: Component = () => {
 
   const handleCreateTodo = async (e: Event) => {
     e.preventDefault();
-    const todo = newTodo();
-    
-    if (!todo.title || !todo.description || !todo.date) {
+    try {
+      await createTodo(newTodo());
+    } catch {
+      setError('Could not create the todo. Try again.');
       return;
     }
-
-    try {
-      await createTodo({
-        title: todo.title,
-        description: todo.description,
-        date: todo.date,
-      });
-      setNewTodo({
-        title: '',
-        description: '',
-        date: '',
-      });
-      await loadTodos();
-    } catch (error) {
-      console.error('Failed to create todo:', error);
-    }
+    setNewTodo(emptyTodo);
+    await loadTodos();
   };
 
-  const handleDeleteTodo = async (id: string) => {
+  const handleDeleteTodo = async (todo: Todo) => {
     try {
-      await deleteTodo(id);
-      await loadTodos();
-    } catch (error) {
-      console.error('Failed to delete todo:', error);
+      await deleteTodo(todo.id);
+    } catch {
+      setError(`Could not delete "${todo.title}". Try again.`);
+      return;
     }
+    await loadTodos();
   };
 
   return (
-    <div class="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div class="max-w-2xl mx-auto">
-        <h1 class="text-4xl font-bold text-gray-900 mb-8">My Todos</h1>
+    <>
+      <h1 class="mb-6 text-4xl font-bold">My Todos</h1>
 
-        {/* Create Todo Form */}
-        <div class="bg-white rounded-lg shadow-md p-6 mb-8">
-          <h2 class="text-xl font-semibold text-gray-900 mb-4">Create a New Todo</h2>
+      <Show when={error()}>
+        <div role="alert" class="alert mb-6">
+          {error()}
+        </div>
+      </Show>
+
+      <div class="grid items-start gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <section class="panel">
+          <h2 class="mb-4 text-xl font-semibold">Create a New Todo</h2>
           <form onSubmit={handleCreateTodo} class="space-y-4">
             <div>
-              <label for="title" class="block text-sm font-medium text-gray-700 mb-1">
+              <label for="title" class="mb-1 block text-sm font-medium">
                 Title
               </label>
               <input
                 id="title"
+                type="text"
+                required
                 value={newTodo().title}
                 onInput={(e) => setNewTodo({ ...newTodo(), title: e.currentTarget.value })}
-                type="text"
-                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition"
+                class="field"
                 placeholder="Enter todo title"
               />
             </div>
 
             <div>
-              <label for="description" class="block text-sm font-medium text-gray-700 mb-1">
+              <label for="description" class="mb-1 block text-sm font-medium">
                 Description
               </label>
               <textarea
                 id="description"
+                required
                 value={newTodo().description}
                 onInput={(e) => setNewTodo({ ...newTodo(), description: e.currentTarget.value })}
-                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition"
+                class="field"
                 placeholder="Enter todo description"
                 rows="3"
-              ></textarea>
+              />
             </div>
 
             <div>
-              <label for="date" class="block text-sm font-medium text-gray-700 mb-1">
+              <label for="date" class="mb-1 block text-sm font-medium">
                 Date
               </label>
               <input
                 id="date"
+                type="date"
+                required
                 value={newTodo().date}
                 onInput={(e) => setNewTodo({ ...newTodo(), date: e.currentTarget.value })}
-                type="date"
-                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition"
+                class="field"
               />
             </div>
 
-            <button
-              type="submit"
-              class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition duration-200"
-            >
+            <button type="submit" class="btn btn-primary w-full">
               Create Todo
             </button>
           </form>
-        </div>
+        </section>
 
-        {/* Todo List */}
-        <div class="space-y-4">
-          <h2 class="text-xl font-semibold text-gray-900">Todo Items</h2>
+        <section class="space-y-4">
+          <h2 class="text-xl font-semibold">Todo Items</h2>
 
-          {isLoading() && (
-            <div class="text-center text-gray-500">
-              Loading todos...
-            </div>
-          )}
+          <Show when={isLoading() && todos().length === 0}>
+            <p class="text-muted">Loading todos...</p>
+          </Show>
 
-          {!isLoading() && todos().length === 0 && (
-            <div class="bg-white rounded-lg shadow-md p-6 text-center">
-              <p class="text-gray-500">No todos yet. Create one above!</p>
-            </div>
-          )}
+          <Show when={!isLoading() && !error() && todos().length === 0}>
+            <p class="panel text-center text-muted">No todos yet. Create the first one!</p>
+          </Show>
 
-          {!isLoading() && todos().length > 0 && (
-            <div class="space-y-4">
-              <For each={todos()}>
-                {(todo) => (
-                  <div class="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition duration-200">
-                    <div class="flex justify-between items-start mb-2">
-                      <h3 class="text-lg font-semibold text-gray-900">{todo.title}</h3>
-                      <button
-                        onClick={() => handleDeleteTodo(todo.id)}
-                        class="bg-red-600 hover:bg-red-700 text-white font-semibold py-1 px-3 rounded transition duration-200"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                    <p class="text-gray-600 mb-3">{todo.description}</p>
-                    <p class="text-sm text-gray-500">Date: {todo.date}</p>
+          <ul class="space-y-4">
+            <For each={todos()}>
+              {(todo) => (
+                <li class="panel transition-shadow hover:shadow-md">
+                  <div class="mb-2 flex items-start justify-between gap-4">
+                    <h3 class="text-lg font-semibold">{todo.title}</h3>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteTodo(todo)}
+                      aria-label={`Delete ${todo.title}`}
+                      class="btn btn-danger btn-small"
+                    >
+                      Delete
+                    </button>
                   </div>
-                )}
-              </For>
-            </div>
-          )}
-        </div>
+                  <p class="mb-3 text-muted">{todo.description}</p>
+                  <p class="text-sm text-muted">Date: {todo.date}</p>
+                </li>
+              )}
+            </For>
+          </ul>
+        </section>
       </div>
-    </div>
+    </>
   );
 };
 

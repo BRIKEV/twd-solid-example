@@ -1,1 +1,70 @@
 @import "tailwindcss";
+
+/* Look and feel inspired by https://www.solidjs.com: navy, layered blues, a yellow accent and round panels. */
+@theme {
+  --font-sans: Geist, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --color-navy: #03152c;
+  --color-brand: #0a4593;
+  --color-brand-soft: #0265b2;
+  --color-brand-bright: #0aa0ef;
+  --color-accent: #ffd400;
+  --color-canvas: #f5f7fa;
+  --color-line: #dfe4ec;
+  --color-line-strong: #c3ccd9;
+  --color-muted: #4a5568;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdecea;
+  --color-success: #1d7a4a;
+  --color-success-soft: #e6f5ec;
+}
+
+@layer base {
+  body {
+    @apply bg-canvas text-navy font-sans;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-bright);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .panel {
+    @apply rounded-2xl border border-line bg-white p-6 shadow-sm;
+  }
+
+  .field {
+    @apply w-full rounded-lg border border-line-strong bg-white px-3 py-2 text-navy placeholder:text-slate-500;
+  }
+
+  .btn {
+    @apply inline-flex cursor-pointer items-center justify-center rounded-xl px-5 py-2.5 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-primary {
+    @apply bg-brand text-white hover:bg-brand-soft;
+  }
+
+  .btn-bright {
+    @apply bg-brand-bright text-navy hover:bg-sky-300;
+  }
+
+  .btn-danger {
+    @apply border border-line-strong bg-white text-danger hover:border-danger hover:bg-danger-soft;
+  }
+
+  .btn-small {
+    @apply rounded-lg px-3 py-1.5 text-sm;
+  }
+
+  .alert {
+    @apply rounded-xl border border-danger/30 bg-danger-soft px-4 py-3 text-danger;
+  }
+}
