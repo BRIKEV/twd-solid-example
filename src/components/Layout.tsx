@@ -5,6 +5,7 @@ import { For, type Component } from 'solid-js';
 const links = [
   { href: '/', label: 'Home' },
   { href: '/todos', label: 'Todos' },
+  { href: '/manage', label: 'Manage' },
 ];
 
 const Layout: Component<RouteSectionProps> = (props) => (
