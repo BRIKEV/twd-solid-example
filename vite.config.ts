@@ -12,6 +12,8 @@ export default defineConfig({
     tailwindcss(),
     twd({
       testFilePattern: '/**/*.twd.test.ts',
+      search: true, // filter box
+      pace: true, // speed selector
     }),
     istanbul({
       include: 'src/**/*',
@@ -21,8 +23,16 @@ export default defineConfig({
       checkProd: false,
     }),
   ],
+  // The devtools plugin injects this import. Found late, it would reload the page in the middle of a test.
+  optimizeDeps: {
+    include: ['solid-devtools/setup'],
+  },
   server: {
     port: 3000,
+    watch: {
+      // Written by twd-cli and json-server: neither should reload the page.
+      ignored: ['**/.twd/**', '**/data/data.json'],
+    },
   },
   build: {
     target: 'esnext',
