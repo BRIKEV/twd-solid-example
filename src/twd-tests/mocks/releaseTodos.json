@@ -1,0 +1,30 @@
+[
+  {
+    "id": "1",
+    "title": "Write the release notes",
+    "description": "One line for each change",
+    "date": "2027-01-11",
+    "done": true
+  },
+  {
+    "id": "2",
+    "title": "Update the changelog",
+    "description": "Move the notes out of Unreleased",
+    "date": "2027-01-12",
+    "done": false
+  },
+  {
+    "id": "3",
+    "title": "Test the checkout",
+    "description": "With a saved card and with a new one",
+    "date": "2027-01-13",
+    "done": false
+  },
+  {
+    "id": "4",
+    "title": "Email the beta users",
+    "description": "Thank them and share the link",
+    "date": "2027-01-15",
+    "done": false
+  }
+]
