@@ -175,7 +175,7 @@ This needs [ffmpeg](https://ffmpeg.org/) 8 or later. You get one clip per test i
 
 ![Recording of a TWD test in the SolidJS app: two todos are selected and completed, one update fails, and the todo that failed stays selected under an error message](docs/bulk-update-fails.gif)
 
-In a pull request, add the `record` label. The recording workflow then records the tests the branch added and comments a link to the videos.
+In a pull request, add the `record` label. The recording workflow then records the tests the branch added and comments a link to the videos. See it in [#2](https://github.com/BRIKEV/twd-solid-example/pull/2), which adds a table with bulk actions.
 
 The size and speed of the clips are under `record` in `twd.config.json`.
 
