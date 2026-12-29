@@ -11,8 +11,8 @@
     }
   ],
   "record": {
-    "viewport": { "width": 1280, "height": 900 },
-    "pace": 700,
+    "viewport": { "width": 1280, "height": 720 },
+    "pace": 900,
     "postRoll": 1500
   }
 }

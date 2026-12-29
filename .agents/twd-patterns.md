@@ -33,7 +33,7 @@ npx twd-cli run --changed-since origin/main
 npx twd-cli run --cpu-throttle 6 --repeat 5
 
 # Record a run to video (one clip per matched test, needs ffmpeg)
-npx twd-cli run --record --test "should create a todo"
+npx twd-cli run --record --test "should mark the selected todos as done"
 
 # Lint TWD tests, applying the safe fixes (no dev server needed)
 npx twd-lint --fix
@@ -55,6 +55,7 @@ Tests live in `src/twd-tests/*.twd.test.ts`, with JSON mocks in `src/twd-tests/m
 ```typescript
 await twd.visit("/");
 await twd.visit("/todos");
+await twd.visit("/manage");
 ```
 
 `@solidjs/router` listens to `popstate`, which `twd.visit()` dispatches. Every visit, even to the same path, unmounts the page and mounts it again, so state created inside a component starts fresh.
@@ -73,8 +74,11 @@ All the state lives in page components today, so there is nothing else to reset.
 
 - A component runs once and Solid updates its text and attributes in place, so an element you already have stays valid after a state change.
 - `<For>` keeps a row only while its item is the same object. `Todos.tsx` replaces the whole list after a create or a delete, so every row is a new element. Query again after a mutation, with `findBy*`.
+- `ManageTodos.tsx` keeps the todos in a store and updates one of them at a time, so its rows stay the same elements.
 
-Mock `GET /api/todos` with the new list before an action that creates or deletes a todo: the page loads the list again.
+Mock `GET /api/todos` with the new list before an action that creates or deletes a todo: the `/todos` page loads the list again. `/manage` does not: it uses the response of `PATCH /api/todos/:id`.
+
+Mock one URL per todo for bulk actions. twd-cli skips contract validation for mocks with a RegExp URL.
 
 ## API Service Types
 
